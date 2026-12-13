@@ -55,7 +55,6 @@
     "Board.Analysis.RefDBRequired": "No reference database selected. Select one first in the databases page",
     "Board.Analysis.Report": "Report",
     "Board.Analysis.ReportFailed": "Report not generated",
-    "Board.Analysis.ReportGenerated": "Report generated",
     "Board.Analysis.Reversed": "Reversed analysis",
     "Board.Analysis.Reversed.Desc": "Analyze the game starting from the last move.",
     "Board.Analysis.SearchingNovelties": "Looking for novelties in the reference database…",
@@ -1349,6 +1348,12 @@
     "Training.Tactics.YourEval": "Your move: {{eval}}",
     "Training.Title": "Training",
     "Training.Today": "Today",
-    "Training.TodaySplit": "{{due}} to review, {{fresh}} new"
+    "Training.TodaySplit": "{{due}} to review, {{fresh}} new",
+    "Board.Analysis.Coverage": "{{evaluated}}/{{total}} analyzed",
+    "Board.Analysis.Evaluation": "Evaluation",
+    "Board.Analysis.InsufficientData": "Not enough data",
+    "Board.Analysis.MoveQuality": "Move quality",
+    "Board.Analysis.Regenerate": "Regenerate report",
+    "Board.Analysis.ReportHint": "Analyze with an engine or generate a report to see the statistics."
   }
 }

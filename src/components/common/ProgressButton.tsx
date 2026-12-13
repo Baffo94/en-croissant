@@ -18,6 +18,7 @@ type Props = {
   };
   disabled?: boolean;
   redoable?: boolean;
+  compact?: boolean;
   inProgress: boolean;
   setInProgress: (inProgress: boolean) => void;
   /** Extra text shown next to the "in progress" label, e.g. "12/80 · ~5 min". */
@@ -33,6 +34,7 @@ function ProgressButton({
   labels,
   disabled,
   redoable,
+  compact,
   inProgress,
   setInProgress,
   progressDetail,
@@ -71,6 +73,8 @@ function ProgressButton({
     <Group gap="xs" wrap="nowrap">
       <Button
         fullWidth
+        size={compact ? "xs" : "sm"}
+        variant={compact ? "subtle" : "filled"}
         onClick={() => {
           onClick(id);
         }}
