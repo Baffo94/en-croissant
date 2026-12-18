@@ -13,10 +13,10 @@ import {
 import { IconRefresh, IconZoomCheck } from "@tabler/icons-react";
 import equal from "fast-deep-equal";
 import { useAtom, useAtomValue } from "jotai";
-import { memo, useCallback, useContext, useMemo } from "react";
+import { memo, useCallback, useContext, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
-import { commands } from "@/bindings";
+import { cancelReport } from "@/state/store/reports";
 import EvalChart from "@/components/common/EvalChart";
 import ProgressButton from "@/components/common/ProgressButton";
 import { TreeStateContext } from "@/components/common/TreeStateContext";
@@ -36,7 +36,7 @@ function ReportPanel() {
   const [reportingMode, setReportingMode] = useAtom(currentReportModalOpenAtom);
 
   const inProgress = useStore(store, (s) => s.report.inProgress);
-  const setInProgress = useStore(store, (s) => s.setReportInProgress);
+  const reportId = useStore(store, (s) => s.report.id);
 
   const stats = useMemo(() => getGameStats(root), [root]);
 
@@ -51,8 +51,28 @@ function ReportPanel() {
     Object.values(stats.whiteAnnotations).some(Boolean) ||
     Object.values(stats.blackAnnotations).some(Boolean);
 
+  // "12/80 · ~5 min": positions done and time left, while the report runs.
+  const total = useMemo(() => getMainLine(root).length + 1, [root]);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  if (inProgress && startedAt === null) setStartedAt(Date.now());
+  if (!inProgress && startedAt !== null) setStartedAt(null);
+  const progressDetail = useCallback(
+    (progress: number) => {
+      if (progress >= 100) return undefined;
+      const done = Math.min(total, Math.round((progress / 100) * total));
+      let text = `${done}/${total}`;
+      if (progress > 0 && startedAt) {
+        const remaining = ((Date.now() - startedAt) * (100 - progress)) / progress;
+        const minutes = Math.round(remaining / 60000);
+        text += ` · ${minutes >= 1 ? t("Board.Analysis.MinutesLeft", { count: minutes }) : t("Board.Analysis.LessThanMinute")}`;
+      }
+      return text;
+    },
+    [total, startedAt, t],
+  );
+
   const handleCancel = useCallback(() => {
-    commands.cancelAnalysis(`report_${activeTab}`);
+    if (activeTab) cancelReport(activeTab);
   }, [activeTab]);
 
   const openReportingMode = useCallback(() => {
@@ -67,11 +87,8 @@ function ReportPanel() {
     <ScrollArea offsetScrollbars>
       <ReportModal
         tab={activeTab!}
-        initialFen={root.fen}
-        moves={getMainLine(root)}
         reportingMode={reportingMode}
         closeReportingMode={closeReportingMode}
-        setInProgress={setInProgress}
       />
       <Stack mb="lg" gap="xs" mr="xs">
         <Group justify="space-between" gap={4}>
@@ -86,7 +103,8 @@ function ReportPanel() {
           <div style={{ width: compact ? "auto" : "100%" }}>
             <ProgressButton
               compact={compact}
-              id={`report_${activeTab}`}
+              key={reportId}
+              id={reportId ?? `report_${activeTab}`}
               redoable
               disabled={!hasMoves}
               leftIcon={compact ? <IconRefresh size={14} /> : <IconZoomCheck size={14} />}
@@ -99,7 +117,7 @@ function ReportPanel() {
                 inProgress: t("Board.Analysis.GeneratingReport"),
               }}
               inProgress={inProgress}
-              setInProgress={setInProgress}
+              progressDetail={progressDetail}
             />
           </div>
         </Group>

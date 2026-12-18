@@ -1,5 +1,6 @@
-import { createContext, useEffect, useRef } from "react";
+import { createContext, useEffect, useState } from "react";
 import { registerLiveTree } from "@/state/store/liveTrees";
+import { reportStore } from "@/state/store/reports";
 import { createTreeStore, type TreeStore } from "@/state/store/tree";
 import type { TreeState } from "@/utils/treeReducer";
 
@@ -14,7 +15,7 @@ export function TreeStateProvider({
   initial?: TreeState;
   children: React.ReactNode;
 }) {
-  const store = useRef(createTreeStore(id, initial)).current;
+  const [store] = useState(() => (id && reportStore(id)) || createTreeStore(id, initial));
   // Known by id, so a file changed elsewhere (sync, undo) can be reloaded in place.
   useEffect(() => (id ? registerLiveTree(id, store) : undefined), [id, store]);
 

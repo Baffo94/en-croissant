@@ -1,6 +1,7 @@
 import { resolve, tempDir } from "@tauri-apps/api/path";
 import { save } from "@tauri-apps/plugin-dialog";
 import { copyFile } from "@tauri-apps/plugin-fs";
+import { mutate } from "swr";
 import { z } from "zod";
 import type { StoreApi } from "zustand";
 import { commands } from "@/bindings";
@@ -152,6 +153,74 @@ export async function isInTempDir(filePath: string): Promise<boolean> {
     return normalize(filePath).startsWith(normalize(tmp));
 }
 
+export async function deleteGameFromFile(
+    tabId: string,
+    path: string,
+    index: number,
+    setTabs: React.Dispatch<React.SetStateAction<Tab[]>>,
+): Promise<boolean> {
+    try {
+        const result = await commands.deleteGame(path, index).catch((error: unknown) => ({
+            status: "error" as const,
+            error: error instanceof Error ? error.message : String(error),
+        }));
+        unwrap(result);
+    } catch {
+        return false;
+    }
+
+    setTabs((tabs) =>
+        tabs.map((tab) => {
+            const origin = tab.gameOrigin;
+            if (
+                tab.value !== tabId ||
+                (origin.kind !== "file" && origin.kind !== "temp_file") ||
+                origin.file.path !== path
+            )
+                return tab;
+            const file = { ...origin.file, numGames: origin.file.numGames - 1 };
+            return { ...tab, gameOrigin: { ...origin, file } };
+        }),
+    );
+    return true;
+}
+
+export function startAutoSave(options: Parameters<typeof saveToFile>[0]) {
+    const { store } = options;
+    let saving = false;
+    let stopped = false;
+
+    async function flush() {
+        if (saving || stopped) return;
+        saving = true;
+        try {
+            while (!stopped) {
+                const { dirty, report } = store.getState();
+                if (!dirty || report.inProgress) break;
+                if (!(await saveToFile(options))) break;
+            }
+        } catch (error) {
+            console.error("Autosave failed", error);
+        } finally {
+            saving = false;
+        }
+    }
+
+    const unsubscribe = store.subscribe((state, prev) => {
+        if (
+            state.root !== prev.root ||
+            state.headers !== prev.headers ||
+            state.report !== prev.report
+        )
+            void flush();
+    });
+    void flush();
+    return () => {
+        stopped = true;
+        unsubscribe();
+    };
+}
+
 export async function saveToFile({
     dir,
     tab,
@@ -174,8 +243,13 @@ export async function saveToFile({
             : undefined;
     const databaseOrigin = currentOrigin?.kind === "database" ? currentOrigin : undefined;
     const isTempFile = currentOrigin?.kind === "temp_file";
-    const pgn = `${getPGN(store.getState().root, {
-        headers: store.getState().headers,
+    const { root, headers } = store.getState();
+    function markSaved() {
+        const current = store.getState();
+        if (current.root === root && current.headers === headers) current.save();
+    }
+    const pgn = `${getPGN(root, {
+        headers,
         comments: true,
         extraMarkups: true,
         glyphs: true,
@@ -184,14 +258,28 @@ export async function saveToFile({
 
     if (databaseOrigin) {
         unwrap(await commands.writeDbGame(databaseOrigin.database, databaseOrigin.gameId, pgn));
-        store.getState().save();
+        markSaved();
+        await mutate(
+            (cacheKey) =>
+                cacheKey === "databases" ||
+                (Array.isArray(cacheKey) &&
+                    [
+                        "games",
+                        "position-games",
+                        "tournament-games",
+                        "players",
+                        "tournaments",
+                        "player-game-info",
+                    ].includes(cacheKey[0])),
+            undefined,
+            { revalidate: true },
+        );
         return true;
     }
 
     if (fileOrigin && !(isTempFile && isUserSave)) {
         filePath = fileOrigin.file.path;
     } else {
-        const headers = store.getState().headers;
         const suggestedName = getDefaultGameFilename(headers) || "Game";
         const defaultPath = await resolve(dir, `${suggestedName}.pgn`);
         const userChoice = await save({
@@ -242,7 +330,7 @@ export async function saveToFile({
             tabs.map((item) => (item.value === tab.value ? { ...item, gameOrigin } : item)),
         );
     }
-    store.getState().save();
+    markSaved();
     // Dynamic import avoids a circular dependency (sync -> atoms -> tabs).
     import("@/utils/sync")
         .then(({ scheduleSync }) => scheduleSync(SAVE_SYNC_DELAY, filePath))

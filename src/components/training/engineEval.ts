@@ -1,3 +1,4 @@
+import { Channel } from "@tauri-apps/api/core";
 // Engine checks for the training exercises on the PC (the first local engine installed).
 
 import { parseUci } from "chessops";
@@ -60,6 +61,8 @@ export async function analyseCandidates(
                 cloudEval: false,
             },
             uciOptions(engine, multiPv),
+            // Positions one by one are not needed here.
+            new Channel(),
         );
         if (res.status !== "ok") throw new Error(String(res.error));
         if (lines.length === 0 && res.data[0]) {

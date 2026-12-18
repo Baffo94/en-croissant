@@ -1,3 +1,4 @@
+import { Channel } from "@tauri-apps/api/core";
 // Engine analysis of the games of the Statistics page: in the background, one game
 // after the other, saved after each game so that it can be stopped and resumed.
 
@@ -122,6 +123,8 @@ export async function startStatsAnalysis(games: StatsGame[]) {
                 cloudEval: cache.enabled && cache.cloud,
             },
             uciOptions,
+            // Positions one by one are not needed here.
+            new Channel(),
         );
         if (cancelled) break;
         if (result.status !== "ok") {

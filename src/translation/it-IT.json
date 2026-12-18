@@ -1335,6 +1335,12 @@
     "Training.Tactics.YourEval": "La tua mossa: {{eval}}",
     "Training.Title": "Allenamento",
     "Training.Today": "Oggi",
-    "Training.TodaySplit": "{{due}} da ripassare, {{fresh}} nuovi"
+    "Training.TodaySplit": "{{due}} da ripassare, {{fresh}} nuovi",
+    "Board.Analysis.SelectEngine": "",
+    "Tab.UnsavedChanges": "",
+    "Tab.UnsavedChanges.Discard": "",
+    "Tab.UnsavedChanges.Prompt": "",
+    "Tab.UnsavedChanges.SaveAndClose": "",
+    "Tab.UnsavedChanges.SaveFailed": ""
   }
 }

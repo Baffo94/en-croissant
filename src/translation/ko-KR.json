@@ -1160,6 +1160,12 @@
     "Training.Tactics.YourEval": "",
     "Training.Title": "",
     "Training.Today": "",
-    "Training.TodaySplit": ""
+    "Training.TodaySplit": "",
+    "Board.Analysis.SelectEngine": "",
+    "Tab.UnsavedChanges": "",
+    "Tab.UnsavedChanges.Discard": "",
+    "Tab.UnsavedChanges.Prompt": "",
+    "Tab.UnsavedChanges.SaveAndClose": "",
+    "Tab.UnsavedChanges.SaveFailed": ""
   }
 }

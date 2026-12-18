@@ -4,6 +4,7 @@ import { useSetAtom } from "jotai";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { tabsAtom } from "@/state/atoms";
+import { cancelReport } from "@/state/store/reports";
 import type { TreeStore } from "@/state/store/tree";
 import { saveToFile, type Tab } from "@/utils/tabs";
 
@@ -20,9 +21,9 @@ function ConfirmChangesModal({
   tab: Tab;
   getStore: () => TreeStore | undefined;
 }) {
+  const { t } = useTranslation();
   const setTabs = useSetAtom(tabsAtom);
   const { documentDir } = useLoaderData({ from: "/" });
-  const { t } = useTranslation();
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
 
@@ -46,6 +47,7 @@ function ConfirmChangesModal({
         setSaveFailed(true);
         return;
       }
+      cancelReport(tab.value);
       saved = await saveToFile({
         dir: documentDir,
         setTabs,

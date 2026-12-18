@@ -1,3 +1,4 @@
+import { Channel } from "@tauri-apps/api/core";
 // Runs the repertoire check in the background (it survives leaving the page) and keeps
 // its results and the issues marked "ignore" on this computer.
 
@@ -180,6 +181,8 @@ export async function startCheck(all: CheckFile[], scope: string[], label: strin
                 cloudEval: evalCacheSettings().enabled && evalCacheSettings().cloud,
             },
             settingsOfEngine,
+            // Positions one by one are not needed here.
+            new Channel(),
         );
         currentAnalysis = null;
         if (result.status !== "ok") {

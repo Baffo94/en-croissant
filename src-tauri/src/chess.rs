@@ -491,7 +491,7 @@ pub async fn get_best_moves(
     Ok(None)
 }
 
-#[derive(Serialize, Debug, Default, Type)]
+#[derive(Clone, Serialize, Debug, Default, Type)]
 pub struct MoveAnalysis {
     best: Vec<BestMoves>,
     novelty: bool,
@@ -724,6 +724,7 @@ pub async fn analyze_game(
     go_mode: GoMode,
     options: AnalysisOptions,
     uci_options: Vec<EngineOption>,
+    on_position: tauri::ipc::Channel<(u32, MoveAnalysis)>,
     state: tauri::State<'_, AppState>,
     app: tauri::AppHandle,
 ) -> Result<Vec<MoveAnalysis>, Error> {
@@ -792,7 +793,7 @@ pub async fn analyze_game(
         .max(1);
     let mut cloud = options.cloud_eval;
 
-    for (i, (_, moves, _)) in fens.iter().enumerate() {
+    for (i, (_, moves, is_sacrifice)) in fens.iter().enumerate() {
         if cancel_flag.load(Ordering::SeqCst) {
             proc.kill_sync();
             return Err(Error::AnalysisCancelled);
@@ -819,10 +820,14 @@ pub async fn analyze_game(
             if lines > 0 {
                 if let Some(best) = known_evaluation(&app, pos, &go_mode, lines, &mut cloud).await
                 {
-                    analysis.push(MoveAnalysis {
+                    let position = MoveAnalysis {
                         best,
+                        is_sacrifice: *is_sacrifice,
                         ..Default::default()
-                    });
+                    };
+                    // Each position is shown as soon as it is evaluated (live report).
+                    let _ = on_position.send((moves.len() as u32, position.clone()));
+                    analysis.push(position);
                     continue;
                 }
             }
@@ -884,6 +889,9 @@ pub async fn analyze_game(
                 }
             }
         }
+        let mut current_analysis = current_analysis;
+        current_analysis.is_sacrifice = *is_sacrifice;
+        let _ = on_position.send((moves.len() as u32, current_analysis.clone()));
         analysis.push(current_analysis);
     }
     proc.kill_sync();
