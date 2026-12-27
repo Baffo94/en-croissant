@@ -46,7 +46,8 @@ export default function AnnotationHint({
             bg={color}
             variant="filled"
           >
-            <svg viewBox="0 0 100 100">
+            {/* Block, not inline: an inline svg leaves room for text below it, making the badge taller. */}
+            <svg viewBox="0 0 100 100" style={{ display: "block", width: "100%", height: "100%" }}>
               <title>{annotation}</title>
               <defs>
                 <filter id="shadow">
