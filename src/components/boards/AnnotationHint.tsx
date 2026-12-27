@@ -28,7 +28,8 @@ export default function AnnotationHint({
         zIndex: 10,
       }}
     >
-      <Box pl="90%">
+      {/* At the top right of the square; on the last column, kept inside the board (its edge cuts). */}
+      <Box pl={file === 8 ? "77.5%" : "90%"}>
         {
           <Box
             style={{
