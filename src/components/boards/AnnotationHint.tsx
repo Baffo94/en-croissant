@@ -24,6 +24,8 @@ export default function AnnotationHint({
         height: "12.5%",
         left: `${(file - 1) * 12.5}%`,
         bottom: `${(rank - 1) * 12.5}%`,
+        pointerEvents: "none",
+        zIndex: 10,
       }}
     >
       <Box pl="90%">
@@ -35,9 +37,10 @@ export default function AnnotationHint({
               filter: "url(#shadow)",
               overflow: "initial",
               borderRadius: "50%",
+              // Round whatever the square's shape: the height follows the width.
+              aspectRatio: "1",
             }}
             w="45%"
-            h="45%"
             pos="absolute"
             bg={color}
             variant="filled"
